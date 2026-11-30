@@ -77,7 +77,7 @@ class GroupStatsTest(unittest.TestCase):
                responses=[reply("bob", "2026-11-20T14:00:00Z")]),   # 4h to reply
             pr(3),                                                   # open, no reply
         ]
-        stats = metrics.group_stats(prs)
+        stats = metrics.group_stats(prs, NOW)
         self.assertEqual(stats["opened"], 3)
         self.assertEqual(stats["merged"], 1)
         self.assertEqual(stats["closed_unmerged"], 1)
@@ -86,9 +86,10 @@ class GroupStatsTest(unittest.TestCase):
         self.assertEqual(stats["with_response"], 2)
         self.assertEqual(stats["median_hours_to_first_response"], 3.0)
         self.assertEqual(stats["median_hours_to_merge"], 24.0)
+        self.assertEqual(stats["replied_within_day_percent"], 66.7)
 
     def test_empty_group(self):
-        stats = metrics.group_stats([])
+        stats = metrics.group_stats([], NOW)
         self.assertEqual(stats["opened"], 0)
         self.assertIsNone(stats["merge_rate_percent"])
         self.assertIsNone(stats["median_hours_to_first_response"])
@@ -126,17 +127,35 @@ class TopReviewersTest(unittest.TestCase):
         ])
 
 
-class WeeklyTest(unittest.TestCase):
-    def test_groups_by_monday(self):
+class ReplyWithinDayTest(unittest.TestCase):
+    def test_counts_only_pull_requests_older_than_a_day(self):
         prs = [
-            pr(1, created="2026-11-16T09:00:00Z"),   # Monday
-            pr(2, created="2026-11-22T23:00:00Z"),   # Sunday, same week
-            pr(3, created="2026-11-23T01:00:00Z", responses=[reply("bob", "2026-11-23T03:00:00Z")]),
+            pr(1, created="2026-11-28T12:00:00Z", responses=[reply("bob", "2026-11-28T20:00:00Z")]),  # 8h: yes
+            pr(2, created="2026-11-27T12:00:00Z", responses=[reply("bob", "2026-11-29T12:00:00Z")]),  # 48h: no
+            pr(3, created="2026-11-27T12:00:00Z"),                                                     # none: no
+            pr(4, created="2026-11-30T06:00:00Z"),                                                     # too new
         ]
-        self.assertEqual(metrics.weekly(prs), [
-            {"week": "2026-11-16", "opened": 2, "median_hours_to_first_response": None},
-            {"week": "2026-11-23", "opened": 1, "median_hours_to_first_response": 2.0},
+        self.assertEqual(metrics.replied_within_day_percent(prs, NOW), 33.3)
+
+    def test_nothing_old_enough(self):
+        self.assertIsNone(metrics.replied_within_day_percent([pr(1, created="2026-11-30T11:00:00Z")], NOW))
+
+
+class WeeklyTest(unittest.TestCase):
+    def test_full_seven_day_periods_ending_now(self):
+        prs = [
+            pr(1, created="2026-11-16T13:00:00Z"),   # Nov 16 12:00 to Nov 23 12:00
+            pr(2, created="2026-11-23T11:59:00Z"),   # same period
+            pr(3, created="2026-11-23T12:00:00Z", responses=[reply("bob", "2026-11-23T14:00:00Z")]),  # last period
+            pr(4, created="2026-11-09T11:00:00Z"),   # before the first period, left out
+        ]
+        periods = metrics.weekly(prs, NOW, 2)
+        self.assertEqual([(p["start"], p["end"], p["opened"]) for p in periods], [
+            ("2026-11-16T12:00:00Z", "2026-11-23T12:00:00Z", 2),
+            ("2026-11-23T12:00:00Z", "2026-11-30T12:00:00Z", 1),
         ])
+        self.assertEqual(periods[0]["replied_within_day_percent"], 0.0)
+        self.assertEqual(periods[1]["replied_within_day_percent"], 100.0)
 
 
 class TeamTest(unittest.TestCase):

@@ -66,12 +66,12 @@
           </figure>
 
           <figure class="card">
-            <h3>Median time to first reply per week</h3>
-            <p class="hint">All pull requests by people, team and community together.</p>
+            <h3>Pull requests answered within a day</h3>
+            <p class="hint">Share that got a first reply within 24 hours, team and community together. Each point is 7 days, the last one ends today.</p>
             <div class="chart" id="reply-chart"></div>
             <details>
               <summary>Show as a table</summary>
-              <table id="reply-table" class="compact"><thead><tr><th scope="col">Week of</th><th scope="col" class="num">First reply</th></tr></thead><tbody></tbody></table>
+              <table id="reply-table" class="compact"><thead><tr><th scope="col">7 days to</th><th scope="col" class="num">Answered within a day</th></tr></thead><tbody></tbody></table>
             </details>
           </figure>
 
@@ -88,6 +88,7 @@
                     <th scope="col" class="num">Opened</th>
                     <th scope="col" class="num">Got a reply</th>
                     <th scope="col" class="num">First reply</th>
+                    <th scope="col" class="num">Within a day</th>
                     <th scope="col" class="num">Merged</th>
                     <th scope="col" class="num">Merge rate</th>
                     <th scope="col" class="num">Time to merge</th>
@@ -107,11 +108,11 @@
 
           <figure class="card">
             <h3>Pull requests opened per week</h3>
-            <p class="hint">Weeks start on Monday. The first and last week are only partly inside the window.</p>
+            <p class="hint">Pull requests by people, not bots. Each bar is 7 days, the last one ends today.</p>
             <div class="chart" id="opened-chart"></div>
             <details>
               <summary>Show as a table</summary>
-              <table id="opened-table" class="compact"><thead><tr><th scope="col">Week of</th><th scope="col" class="num">Opened</th></tr></thead><tbody></tbody></table>
+              <table id="opened-table" class="compact"><thead><tr><th scope="col">7 days to</th><th scope="col" class="num">Opened</th></tr></thead><tbody></tbody></table>
             </details>
           </figure>
 
@@ -139,6 +140,9 @@
 
           <dt>First reply</dt>
           <dd>The earliest comment or submitted review from a person who is not the author and not a bot. Pull requests with no reply yet are left out of this median and listed instead.</dd>
+
+          <dt>Answered within a day</dt>
+          <dd>The share of pull requests that got a first reply within 24 hours. Pull requests opened less than a day ago are not counted yet, because they have not had a fair chance. Unlike the median, this counts unanswered pull requests too, so slow projects cannot hide them.</dd>
 
           <dt>Merge rate</dt>
           <dd>Of the pull requests that are already finished (merged or closed), the share that was merged. Pull requests that are still open are not counted either way.</dd>

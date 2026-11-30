@@ -33,6 +33,9 @@ TEAM_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
 # How many rows to show in the "waiting" and "reviewers" tables.
 TOP_N = 10
 
+# "Answered within a day" uses this limit.
+DAY_HOURS = 24
+
 
 def parse_time(value):
     """Parse a GitHub timestamp like "2026-11-20T10:00:00Z". Returns None for None."""
@@ -96,7 +99,25 @@ def responders(pr):
     }
 
 
-def group_stats(prs):
+def replied_within_day_percent(prs, now):
+    """Share of pull requests that got a first reply within 24 hours.
+
+    Pull requests younger than 24 hours are left out: they have not had a fair
+    chance yet, and counting them would make recent weeks look worse (or, if only
+    the fast replies were counted, better) than they are.
+    """
+    old_enough = [pr for pr in prs if hours_between(parse_time(pr["created_at"]), now) >= DAY_HOURS]
+    if not old_enough:
+        return None
+    answered = 0
+    for pr in old_enough:
+        first = first_response_at(pr)
+        if first is not None and hours_between(parse_time(pr["created_at"]), first) <= DAY_HOURS:
+            answered += 1
+    return rounded(100 * answered / len(old_enough))
+
+
+def group_stats(prs, now):
     """Counts and timings for a group of pull requests."""
     response_hours = []
     merge_hours = []
@@ -124,35 +145,28 @@ def group_stats(prs):
         "merge_rate_percent": rounded(100 * merged / finished) if finished else None,
         "with_response": len(response_hours),
         "median_hours_to_first_response": rounded(median(response_hours)),
+        "replied_within_day_percent": replied_within_day_percent(prs, now),
         "median_hours_to_merge": rounded(median(merge_hours)),
     }
 
 
-def week_start(moment):
-    """Monday 00:00 UTC of the week that contains this moment."""
-    day = moment.astimezone(timezone.utc).date()
-    return day - timedelta(days=day.weekday())
+def weekly(prs, now, weeks):
+    """Pull requests per 7-day period, oldest first. The last period ends now.
 
-
-def weekly(prs):
-    """Opened pull requests and median first response, per week."""
-    weeks = {}
-    for pr in prs:
-        created = parse_time(pr["created_at"])
-        bucket = weeks.setdefault(week_start(created), {"opened": 0, "response_hours": []})
-        bucket["opened"] += 1
-        first = first_response_at(pr)
-        if first is not None:
-            bucket["response_hours"].append(hours_between(created, first))
-
-    return [
-        {
-            "week": start.isoformat(),
-            "opened": bucket["opened"],
-            "median_hours_to_first_response": rounded(median(bucket["response_hours"])),
-        }
-        for start, bucket in sorted(weeks.items())
-    ]
+    Every period is a full 7 days, so no bar or point is based on a partial week.
+    """
+    periods = []
+    for back in range(weeks - 1, -1, -1):
+        end = now - timedelta(days=7 * back)
+        start = end - timedelta(days=7)
+        bucket = [pr for pr in prs if start <= parse_time(pr["created_at"]) < end]
+        periods.append({
+            "start": start.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "end": end.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "opened": len(bucket),
+            "replied_within_day_percent": replied_within_day_percent(bucket, now),
+        })
+    return periods
 
 
 def waiting_for_response(prs, now):
@@ -197,10 +211,10 @@ def summarize(repo, prs, now, window_days):
         "generated_at": now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "window_days": window_days,
         "bot_pull_requests": len(prs) - len(humans),
-        "all": group_stats(humans),
-        "team": group_stats(team),
-        "community": group_stats(community),
-        "weekly": weekly(humans),
+        "all": group_stats(humans, now),
+        "team": group_stats(team, now),
+        "community": group_stats(community, now),
+        "weekly": weekly(humans, now, max(1, window_days // 7)),
         "waiting_for_response_count": len(waiting),
         "waiting_for_response": waiting[:TOP_N],
         "top_reviewers": top_reviewers(humans),

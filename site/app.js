@@ -44,8 +44,8 @@
     return Number(value).toLocaleString("en-US");
   }
 
-  function formatWeek(isoDate) {
-    return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  function formatDay(iso) {
+    return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   }
 
   function formatDateTime(iso) {
@@ -213,6 +213,7 @@
       const stats = row.stats;
       const lines = [
         `Median first reply: ${formatHours(value)}`,
+        `Answered within a day: ${formatPercent(stats.replied_within_day_percent)}`,
         `${formatCount(stats.with_response)} of ${formatCount(stats.opened)} pull requests got a reply`,
       ];
       const hit = svg("rect", {
@@ -226,8 +227,8 @@
     container.replaceChildren(root);
   }
 
-  /* Columns or a line, one value per week. */
-  function drawWeekly(container, weeks, { key, kind, label, wholeNumbers, format }) {
+  /* Columns or a line, one value per 7-day period. */
+  function drawWeekly(container, weeks, { key, kind, label, format, axis }) {
     const values = weeks.map((week) => week[key]);
     const present = values.filter((value) => value !== null && value !== undefined);
     if (!present.length) {
@@ -237,38 +238,29 @@
 
     const width = container.clientWidth || 400;
     const height = 220;
-    const margin = { top: 16, right: kind === "line" ? 56 : 8, bottom: 28, left: 48 };
+    const margin = { top: 16, right: kind === "line" ? 48 : 8, bottom: 28, left: 48 };
     const plotWidth = Math.max(40, width - margin.left - margin.right);
     const plotHeight = height - margin.top - margin.bottom;
 
-    // Long waits read better in days on the axis.
-    const max = Math.max(...present);
-    const inDays = kind === "line" && max > 72;
-    const unit = inDays ? 24 : 1;
-    const ticks = niceTicks(max / unit, wholeNumbers);
+    const ticks = axis === "percent" ? [0, 25, 50, 75, 100] : niceTicks(Math.max(...present), true);
     const topTick = ticks[ticks.length - 1];
-    const y = (value) => margin.top + plotHeight - (value / unit / topTick) * plotHeight;
+    const y = (value) => margin.top + plotHeight - (value / topTick) * plotHeight;
     const band = plotWidth / weeks.length;
     const cx = (i) => margin.left + band * (i + 0.5);
-    const tickText = (tick) => {
-      if (wholeNumbers) return formatCount(tick);
-      return `${tick}${inDays ? " d" : " h"}`;
-    };
+    const tickText = (tick) => (axis === "percent" ? `${tick}%` : formatCount(tick));
+    const periodName = (week) => `7 days to ${formatDay(week.end)}`;
 
-    const summary = weeks.map((week) => `Week of ${formatWeek(week.week)}: ${format(week[key])}`).join(". ");
-    const root = svg("svg", { width, height, viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": `${label} per week. ${summary}.` });
+    const summary = weeks.map((week) => `${periodName(week)}: ${format(week[key])}`).join(". ");
+    const root = svg("svg", { width, height, viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": `${label}. ${summary}.` });
 
     for (const tick of ticks) {
-      const ty = y(tick * unit);
+      const ty = y(tick);
       if (tick > 0) root.append(svg("line", { x1: margin.left, x2: margin.left + plotWidth, y1: ty, y2: ty, class: "gridline" }));
       root.append(svg("text", { x: margin.left - 8, y: ty + 4, "text-anchor": "end" }, tickText(tick)));
     }
 
-    const labelEvery = band < 48 ? 2 : 1;
     weeks.forEach((week, i) => {
-      if (i % labelEvery === 0) {
-        root.append(svg("text", { x: cx(i), y: height - 8, "text-anchor": "middle" }, formatWeek(week.week)));
-      }
+      root.append(svg("text", { x: cx(i), y: height - 8, "text-anchor": "middle" }, formatDay(week.end)));
     });
 
     const hoverBand = svg("rect", { x: 0, y: margin.top, width: band, height: plotHeight, class: "hover-band", visibility: "hidden" });
@@ -307,7 +299,7 @@
 
     weeks.forEach((week, i) => {
       const lines = [`${label}: ${format(week[key])}`];
-      const title = `Week of ${formatWeek(week.week)}`;
+      const title = periodName(week);
       const hit = svg("rect", {
         x: margin.left + band * i, y: margin.top, width: band, height: plotHeight,
         class: "hit", tabindex: 0, role: "img", "aria-label": `${title}. ${lines[0]}.`,
@@ -428,6 +420,7 @@
         cell(formatCount(stats.opened)),
         cell(formatCount(stats.with_response)),
         cell(formatHours(stats.median_hours_to_first_response)),
+        cell(formatPercent(stats.replied_within_day_percent)),
         cell(formatCount(stats.merged)),
         cell(formatPercent(stats.merge_rate_percent)),
         cell(formatHours(stats.median_hours_to_merge)),
@@ -452,10 +445,10 @@
 
   function renderWeeklyTables(data) {
     const rows = (key, format) => data.weekly.map((week) => el("tr", {}, [
-      el("td", { text: formatWeek(week.week) }), cell(format(week[key])),
+      el("td", { text: formatDay(week.end) }), cell(format(week[key])),
     ]));
     $("opened-table").tBodies[0].replaceChildren(...rows("opened", formatCount));
-    $("reply-table").tBodies[0].replaceChildren(...rows("median_hours_to_first_response", formatHours));
+    $("reply-table").tBodies[0].replaceChildren(...rows("replied_within_day_percent", formatPercent));
   }
 
   function renderWaiting(data) {
@@ -502,10 +495,10 @@
   function renderCharts(data) {
     drawGroups($("groups-chart"), data);
     drawWeekly($("opened-chart"), data.weekly, {
-      key: "opened", kind: "bars", label: "Opened", wholeNumbers: true, format: formatCount,
+      key: "opened", kind: "bars", label: "Opened", format: formatCount, axis: "count",
     });
     drawWeekly($("reply-chart"), data.weekly, {
-      key: "median_hours_to_first_response", kind: "line", label: "Median first reply", wholeNumbers: false, format: formatHours,
+      key: "replied_within_day_percent", kind: "line", label: "Answered within a day", format: formatPercent, axis: "percent",
     });
   }
 

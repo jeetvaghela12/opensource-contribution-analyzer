@@ -18,7 +18,8 @@ For pull requests opened in the last 30 days:
 - How long the **team** and the **community** wait for a first reply (median)
 - Merge rate and time to merge for each group
 - A list of community pull requests that **nobody has answered yet**, oldest first, with links
-- Pull requests opened per week, and the first reply time per week
+- The share of pull requests **answered within a day**, for each group and for each of the last 4 weeks
+- Pull requests opened per week
 - The people who reply to the most pull requests
 
 The "no reply yet" list is the part I like most. A maintainer can open it and see exactly who is still waiting.
@@ -45,6 +46,8 @@ The full rules are at the bottom of the dashboard. The short version:
 - **Bots are left out.** GitHub Apps, names ending in `[bot]`, and a few known automation accounts listed in `config.json`. A bot comment never counts as a reply.
 - **Team** means the pull request came from a branch inside the repository (only people with write access can do that), or GitHub lists the author as an owner, member or collaborator. **Community** is everyone else.
 - **First reply** is the first comment or submitted review from a person who is not the author.
+- **Answered within a day** counts every pull request that is at least 24 hours old, including the ones nobody answered. Newer ones are left out until they have had a fair chance.
+- **Weeks** are full 7-day periods ending today, so no point on a chart is based on a half week.
 - **Merge rate** only counts pull requests that are finished (merged or closed).
 - **Medians, not averages**, so one pull request that waits three months does not hide what a typical contributor sees.
 
@@ -55,6 +58,8 @@ My first version used GitHub's `authorAssociation` field to decide who is on the
 The reason is that GitHub hides private organization membership from outside readers, so most staff look like normal contributors. I switched to a signal that cannot be hidden: a pull request from a branch inside the repository means the author has write access. Outside contributors can only open pull requests from a fork.
 
 The same run showed zero "first-time contributors" in every project, which cannot be true for projects this size. Instead of showing a number I could not trust, I removed that group.
+
+The weekly chart first showed the median reply time per calendar week. The first week only had a day or two of data and looked like an 8 day wait, and the newest week always looked fast because slow replies had not happened yet. Now each point is a full 7 days, and the chart shows the share answered within a day, which only counts pull requests old enough to have had a fair chance.
 
 ## Run it yourself
 
