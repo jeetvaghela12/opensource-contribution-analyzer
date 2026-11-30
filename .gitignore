@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Dashboard data. The GitHub Action builds it, so it is not committed.
+site/data/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
