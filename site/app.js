@@ -550,13 +550,18 @@
     return [...state.repos.keys()].find((repo) => repo.toLowerCase() === wanted) || null;
   }
 
-  function showError(error) {
+  function showError(error, stage = "load") {
     const box = $("error");
     box.hidden = false;
-    box.textContent = location.protocol === "file:"
-      ? "Browsers do not load data for a page opened straight from a file. Run: py -m http.server 8000 --directory site and open http://localhost:8000"
-      : "The data could not be loaded. If this is a fresh copy, run the analyzer first. The README explains how.";
-    $("updated").textContent = "No data loaded.";
+    if (stage === "draw") {
+      box.textContent = "Something went wrong while drawing the page. Please reload it with Ctrl + F5.";
+    } else if (location.protocol === "file:") {
+      box.textContent = "Browsers do not load data for a page opened straight from a file. "
+        + "Run: py -m http.server 8000 --directory site and open http://localhost:8000";
+    } else {
+      box.textContent = "The data could not be loaded. If this is a fresh copy, run the analyzer first. The README explains how.";
+      $("updated").textContent = "No data loaded.";
+    }
     console.error(error);
   }
 
@@ -577,10 +582,15 @@
       return;
     }
 
-    renderHeader();
-    renderOverview();
-    renderTabs();
-    selectRepo(repoFromHash() || state.index.repos[0].repo, { updateHash: false });
+    try {
+      renderHeader();
+      renderOverview();
+      renderTabs();
+      selectRepo(repoFromHash() || state.index.repos[0].repo, { updateHash: false });
+    } catch (error) {
+      showError(error, "draw");
+      return;
+    }
 
     window.addEventListener("hashchange", () => {
       const repo = repoFromHash();

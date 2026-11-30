@@ -34,6 +34,7 @@ GitHub Actions (every day)
 
 - There is no server. The page is plain HTML, CSS and JavaScript with no libraries, so it never goes to sleep and costs nothing to host.
 - No personal token is stored anywhere. The workflow uses the built-in `GITHUB_TOKEN`, and the page itself never talks to the GitHub API.
+- Every deploy gives `app.js` and `style.css` a new address (the commit id), so a browser never mixes an old cached script with new data.
 - If a daily run fails, the last good version of the site stays online. The page shows a warning when its data is more than 2 days old.
 - One GraphQL request returns 50 pull requests with their comments and reviews, so a full update for all three projects takes about 70 requests.
 
