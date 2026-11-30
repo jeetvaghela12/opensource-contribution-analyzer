@@ -1,0 +1,12 @@
+{
+  "window_days": 30,
+  "repos": [
+    "woocommerce/woocommerce",
+    "Automattic/jetpack",
+    "WordPress/gutenberg"
+  ],
+  "extra_bots": [
+    "matticbot",
+    "woocommercebot"
+  ]
+}
