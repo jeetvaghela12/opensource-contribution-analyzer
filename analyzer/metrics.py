@@ -171,7 +171,7 @@ def waiting_for_response(prs, now):
             "author": pr["author"],
             "age_days": rounded(hours_between(parse_time(pr["created_at"]), now) / 24),
         }
-        for pr in waiting[:TOP_N]
+        for pr in waiting
     ]
 
 
@@ -191,6 +191,7 @@ def summarize(repo, prs, now, window_days):
     team = [pr for pr in humans if is_team(pr)]
     community = [pr for pr in humans if not is_team(pr)]
     first_timers = [pr for pr in humans if is_first_timer(pr)]
+    waiting = waiting_for_response(humans, now)
 
     return {
         "repo": repo,
@@ -202,6 +203,7 @@ def summarize(repo, prs, now, window_days):
         "community": group_stats(community),
         "first_timers": group_stats(first_timers),
         "weekly": weekly(humans),
-        "waiting_for_response": waiting_for_response(humans, now),
+        "waiting_for_response_count": len(waiting),
+        "waiting_for_response": waiting[:TOP_N],
         "top_reviewers": top_reviewers(humans),
     }

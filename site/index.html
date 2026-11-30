@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>Open Source Contribution Analyzer</title>
+  <meta name="description" content="How quickly big WordPress projects reply to pull requests from people outside the core team. Rebuilt every day from the GitHub API.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="masthead">
+    <div class="wrap">
+      <p class="eyebrow">Open Source Contribution Analyzer</p>
+      <h1>How fast do big WordPress projects reply to outside contributors?</h1>
+      <p class="lede">Pull request numbers for WooCommerce, Jetpack and Gutenberg, split into the core team and everyone else. Rebuilt every day from the GitHub API.</p>
+      <p class="updated" id="updated">Loading data...</p>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <noscript><p class="notice">This page needs JavaScript to draw the numbers.</p></noscript>
+    <p class="notice" id="error" hidden></p>
+
+    <section class="block" aria-labelledby="overview-title">
+      <h2 id="overview-title">All projects at a glance</h2>
+      <p class="hint" id="overview-hint">Pull requests opened in the last 30 days. Times are medians.</p>
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table id="overview">
+            <thead>
+              <tr>
+                <th scope="col">Project</th>
+                <th scope="col" class="num">Opened</th>
+                <th scope="col" class="num">Merge rate</th>
+                <th scope="col" class="num">First reply, team</th>
+                <th scope="col" class="num">First reply, community</th>
+                <th scope="col" class="num">First reply, first-time</th>
+                <th scope="col" class="num">No reply yet</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="detail-title">
+      <h2 id="detail-title">One project in detail</h2>
+      <div class="tabs" role="tablist" aria-labelledby="detail-title" id="tabs"></div>
+
+      <div role="tabpanel" id="panel" tabindex="-1">
+        <div class="tiles" id="tiles"></div>
+
+        <div class="grid">
+          <figure class="card">
+            <h3>Median time to first reply, by who opened it</h3>
+            <p class="hint">Community means everyone outside the team. First-time contributors are part of the community.</p>
+            <div class="chart" id="groups-chart"></div>
+          </figure>
+
+          <figure class="card">
+            <h3>Median time to first reply per week</h3>
+            <p class="hint">All pull requests by people, team and community together.</p>
+            <div class="chart" id="reply-chart"></div>
+            <details>
+              <summary>Show as a table</summary>
+              <table id="reply-table" class="compact"><thead><tr><th scope="col">Week of</th><th scope="col" class="num">First reply</th></tr></thead><tbody></tbody></table>
+            </details>
+          </figure>
+
+          <section class="card wide table-card" aria-labelledby="groups-title">
+            <div class="card-head">
+              <h3 id="groups-title">Team and community side by side</h3>
+              <p class="hint">Merge rate counts only finished pull requests. Times are medians.</p>
+            </div>
+            <div class="table-scroll">
+              <table id="groups-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Group</th>
+                    <th scope="col" class="num">Opened</th>
+                    <th scope="col" class="num">Got a reply</th>
+                    <th scope="col" class="num">First reply</th>
+                    <th scope="col" class="num">Merged</th>
+                    <th scope="col" class="num">Merge rate</th>
+                    <th scope="col" class="num">Time to merge</th>
+                    <th scope="col" class="num">Still open</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card wide" aria-labelledby="waiting-title">
+            <h3 id="waiting-title">Community pull requests with no reply yet</h3>
+            <p class="hint" id="waiting-hint">Open, not a draft, and no comment or review from another person. Oldest first.</p>
+            <ol class="waiting" id="waiting"></ol>
+          </section>
+
+          <figure class="card">
+            <h3>Pull requests opened per week</h3>
+            <p class="hint">Weeks start on Monday. The first and last week are only partly inside the window.</p>
+            <div class="chart" id="opened-chart"></div>
+            <details>
+              <summary>Show as a table</summary>
+              <table id="opened-table" class="compact"><thead><tr><th scope="col">Week of</th><th scope="col" class="num">Opened</th></tr></thead><tbody></tbody></table>
+            </details>
+          </figure>
+
+          <section class="card" aria-labelledby="reviewers-title">
+            <h3 id="reviewers-title">Who replies the most</h3>
+            <p class="hint">Number of pull requests by someone else that each person commented on or reviewed.</p>
+            <ol class="reviewers" id="reviewers"></ol>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="block method" aria-labelledby="method-title">
+      <h2 id="method-title">How the numbers are counted</h2>
+      <div class="card prose">
+        <dl>
+          <dt>Window</dt>
+          <dd>Pull requests opened in the last <span class="window-days">30</span> days. Older pull requests are not included, even if they are still open.</dd>
+
+          <dt>Bots</dt>
+          <dd>GitHub Apps, accounts whose name ends in <code>[bot]</code>, and a short list of known automation accounts in <code>config.json</code>. Pull requests opened by bots are left out, and a bot comment never counts as a reply.</dd>
+
+          <dt>Team and community</dt>
+          <dd>Team means GitHub lists the author as an owner, member or collaborator of the repository. Everyone else is community. First-time contributors are the people GitHub marks as first-time contributors or first-timers.</dd>
+
+          <dt>First reply</dt>
+          <dd>The earliest comment or submitted review from a person who is not the author and not a bot. Pull requests with no reply yet are left out of this median and listed instead.</dd>
+
+          <dt>Merge rate</dt>
+          <dd>Of the pull requests that are already finished (merged or closed), the share that was merged. Pull requests that are still open are not counted either way.</dd>
+
+          <dt>Why medians</dt>
+          <dd>One pull request that waits three months would pull an average far up. The median is the middle value, so it shows what a typical contributor sees.</dd>
+
+          <dt>Limits</dt>
+          <dd>GitHub reports how an author is related to the repository today, not on the day the pull request was opened. Once a first-time contributor gets merged, GitHub may list them as a regular contributor, so the first-time group leans toward pull requests that are still open or were closed. Only the first 20 comments and reviews of each pull request are read. Labels, reactions and talk outside GitHub are not seen, and a reply is not always a review.</dd>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer">
+    <p>Made by <a href="https://github.com/jeetvaghela12">Jeet Vaghela</a>. Source code and data rules on <a href="https://github.com/jeetvaghela12/opensource-contribution-analyzer">GitHub</a>. Not affiliated with Automattic, WooCommerce or WordPress.</p>
+  </footer>
+
+  <div class="tooltip" id="tooltip" aria-hidden="true" hidden></div>
+</body>
+</html>

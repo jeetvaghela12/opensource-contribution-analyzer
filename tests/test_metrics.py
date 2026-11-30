@@ -155,6 +155,13 @@ class SummarizeTest(unittest.TestCase):
         self.assertEqual(data["community"]["opened"], 2)
         self.assertEqual(data["first_timers"]["opened"], 1)
 
+    def test_waiting_list_is_capped_but_the_count_is_not(self):
+        prs = [pr(n, created=f"2026-11-{n:02d}T12:00:00Z") for n in range(1, 16)]
+        data = metrics.summarize("o/r", prs, NOW, 30)
+        self.assertEqual(data["waiting_for_response_count"], 15)
+        self.assertEqual(len(data["waiting_for_response"]), metrics.TOP_N)
+        self.assertEqual(data["waiting_for_response"][0]["number"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
