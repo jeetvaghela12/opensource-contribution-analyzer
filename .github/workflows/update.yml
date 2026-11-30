@@ -1,0 +1,61 @@
+name: Update dashboard
+
+# Fetches fresh pull request data every day and publishes the site to GitHub Pages.
+# If a run fails, the last good version of the site stays online.
+on:
+  schedule:
+    - cron: "23 2 * * *" # every day at 02:23 UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "analyzer/**"
+      - "site/**"
+      - "config.json"
+      - ".github/workflows/update.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Run the tests
+        run: python -m unittest discover -s tests -t .
+
+      - name: Fetch pull request data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python -m analyzer --config config.json --out site/data
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

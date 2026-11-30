@@ -1,0 +1,14 @@
+[project]
+name = "opensource-contribution-analyzer"
+version = "2.0.0"
+description = "Pull request health numbers for big open source projects, published as a static dashboard."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP"]

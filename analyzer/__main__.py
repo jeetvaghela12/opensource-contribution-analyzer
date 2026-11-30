@@ -63,7 +63,8 @@ def main(argv=None):
 
     (out / "index.json").write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
 
-    if failed and not index["repos"]:
+    if failed:
+        print(f"Failed: {', '.join(failed)}", file=sys.stderr)
         return 1
     return 0
 

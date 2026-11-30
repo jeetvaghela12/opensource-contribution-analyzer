@@ -1,9 +1,11 @@
 """End-to-end test of the command line, with the GitHub fetch replaced by fake data."""
 
+import io
 import json
 import os
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -30,8 +32,14 @@ def fake_fetch(repo, since, token, extra_bots):
     }]
 
 
+def run_quietly(argv):
+    """Run the command line without printing its progress into the test output."""
+    with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+        return cli.main(argv)
+
+
 class MainTest(unittest.TestCase):
-    def test_writes_one_file_per_repo_and_an_index(self):
+    def test_writes_one_file_per_repo_and_fails_if_any_repo_fails(self):
         with tempfile.TemporaryDirectory() as folder:
             config = Path(folder) / "config.json"
             config.write_text(json.dumps({"window_days": 7, "repos": ["o/r", "o/broken"]}))
@@ -39,9 +47,9 @@ class MainTest(unittest.TestCase):
 
             with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "test"}), \
                     mock.patch.object(cli, "fetch_pull_requests", fake_fetch):
-                code = cli.main(["--config", str(config), "--out", str(out)])
+                code = run_quietly(["--config", str(config), "--out", str(out)])
 
-            self.assertEqual(code, 0)
+            self.assertEqual(code, 1)
             index = json.loads((out / "index.json").read_text())
             self.assertEqual(index["window_days"], 7)
             self.assertEqual(index["repos"], [{"repo": "o/r", "file": "o__r.json", "opened": 1}])
@@ -51,7 +59,16 @@ class MainTest(unittest.TestCase):
 
     def test_needs_a_token(self):
         with mock.patch.dict(os.environ, {"GITHUB_TOKEN": ""}):
-            self.assertEqual(cli.main(["--config", "config.json"]), 2)
+            self.assertEqual(run_quietly(["--config", "config.json"]), 2)
+
+    def test_success(self):
+        with tempfile.TemporaryDirectory() as folder:
+            config = Path(folder) / "config.json"
+            config.write_text(json.dumps({"repos": ["o/r"]}))
+            with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "test"}), \
+                    mock.patch.object(cli, "fetch_pull_requests", fake_fetch):
+                code = run_quietly(["--config", str(config), "--out", str(Path(folder) / "data")])
+            self.assertEqual(code, 0)
 
 
 if __name__ == "__main__":
