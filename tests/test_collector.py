@@ -7,7 +7,7 @@ from analyzer import collector
 
 
 def node(number, created, author="alice", typename="User", comments=(), reviews=(),
-         state="OPEN", association="CONTRIBUTOR"):
+         state="OPEN", association="CONTRIBUTOR", cross_repository=True):
     """A pull request node shaped like the GraphQL response."""
     return {
         "number": number,
@@ -19,6 +19,7 @@ def node(number, created, author="alice", typename="User", comments=(), reviews=
         "state": state,
         "isDraft": False,
         "authorAssociation": association,
+        "isCrossRepository": cross_repository,
         "author": {"__typename": typename, "login": author} if author else None,
         "comments": {"nodes": list(comments)},
         "reviews": {"nodes": list(reviews)},
@@ -68,9 +69,14 @@ class NormalizeTest(unittest.TestCase):
             ],
         )
         pr = collector.normalize_pr(item, set())
+        self.assertTrue(pr["from_fork"])
         self.assertEqual(pr["author"], "alice")
         self.assertFalse(pr["author_is_bot"])
         self.assertEqual([r["login"] for r in pr["responses"]], ["bob", "carol"])
+
+    def test_branch_inside_the_repo(self):
+        pr = collector.normalize_pr(node(9, "2026-11-20T10:00:00Z", cross_repository=False), set())
+        self.assertFalse(pr["from_fork"])
 
     def test_deleted_author(self):
         pr = collector.normalize_pr(node(8, "2026-11-20T10:00:00Z", author=None), set())

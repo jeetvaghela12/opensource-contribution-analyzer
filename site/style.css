@@ -152,6 +152,8 @@ summary { cursor: pointer; color: var(--text-2); }
 .tooltip strong { display: block; font-weight: 600; }
 .tooltip span { display: block; color: var(--text-2); }
 
+.callout { margin: 16px 0 0; padding: 12px 14px; border-radius: 8px; background: var(--wash); font-size: 15px; }
+
 /* Waiting list */
 .waiting { list-style: none; margin: 0; padding: 0; }
 .waiting li { padding: 10px 0; border-top: 1px solid var(--grid); }

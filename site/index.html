@@ -37,10 +37,10 @@
               <tr>
                 <th scope="col">Project</th>
                 <th scope="col" class="num">Opened</th>
+                <th scope="col" class="num">From community</th>
                 <th scope="col" class="num">Merge rate</th>
                 <th scope="col" class="num">First reply, team</th>
                 <th scope="col" class="num">First reply, community</th>
-                <th scope="col" class="num">First reply, first-time</th>
                 <th scope="col" class="num">No reply yet</th>
               </tr>
             </thead>
@@ -59,9 +59,10 @@
 
         <div class="grid">
           <figure class="card">
-            <h3>Median time to first reply, by who opened it</h3>
-            <p class="hint">Community means everyone outside the team. First-time contributors are part of the community.</p>
+            <h3>Median time to first reply, team and community</h3>
+            <p class="hint">Team means people with write access to the repository. Community means everyone else.</p>
             <div class="chart" id="groups-chart"></div>
+            <p class="callout" id="groups-note" hidden></p>
           </figure>
 
           <figure class="card">
@@ -134,7 +135,7 @@
           <dd>GitHub Apps, accounts whose name ends in <code>[bot]</code>, and a short list of known automation accounts in <code>config.json</code>. Pull requests opened by bots are left out, and a bot comment never counts as a reply.</dd>
 
           <dt>Team and community</dt>
-          <dd>Team means GitHub lists the author as an owner, member or collaborator of the repository. Everyone else is community. First-time contributors are the people GitHub marks as first-time contributors or first-timers.</dd>
+          <dd>Team means the pull request came from a branch inside the repository, which only people with write access can push, or GitHub lists the author as an owner, member or collaborator. Community means a pull request from a fork by anyone else. The branch matters because GitHub hides private organization membership, so most staff look like ordinary contributors to an outside reader.</dd>
 
           <dt>First reply</dt>
           <dd>The earliest comment or submitted review from a person who is not the author and not a bot. Pull requests with no reply yet are left out of this median and listed instead.</dd>
@@ -146,7 +147,7 @@
           <dd>One pull request that waits three months would pull an average far up. The median is the middle value, so it shows what a typical contributor sees.</dd>
 
           <dt>Limits</dt>
-          <dd>GitHub reports how an author is related to the repository today, not on the day the pull request was opened. Once a first-time contributor gets merged, GitHub may list them as a regular contributor, so the first-time group leans toward pull requests that are still open or were closed. Only the first 20 comments and reviews of each pull request are read. Labels, reactions and talk outside GitHub are not seen, and a reply is not always a review.</dd>
+          <dd>A team member who works from a fork and keeps their membership private is counted as community. Only the first 20 comments and reviews of each pull request are read. Labels, reactions and talk outside GitHub are not seen, and a reply is not always a review.</dd>
         </dl>
       </div>
     </section>

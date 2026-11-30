@@ -27,7 +27,8 @@ def fake_fetch(repo, since, token, extra_bots):
         "is_draft": False,
         "author": "alice",
         "author_is_bot": False,
-        "association": "FIRST_TIME_CONTRIBUTOR",
+        "association": "CONTRIBUTOR",
+        "from_fork": True,
         "responses": [],
     }]
 
@@ -54,7 +55,7 @@ class MainTest(unittest.TestCase):
             self.assertEqual(index["window_days"], 7)
             self.assertEqual(index["repos"], [{"repo": "o/r", "file": "o__r.json", "opened": 1}])
             data = json.loads((out / "o__r.json").read_text())
-            self.assertEqual(data["first_timers"]["opened"], 1)
+            self.assertEqual(data["community"]["opened"], 1)
             self.assertEqual(data["waiting_for_response"][0]["number"], 1)
 
     def test_needs_a_token(self):

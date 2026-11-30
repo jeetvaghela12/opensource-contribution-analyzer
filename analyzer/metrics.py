@@ -16,6 +16,7 @@ A pull request is a dict like this (see collector.normalize_pr):
         "author": "jeet",           # None if the account was deleted
         "author_is_bot": False,
         "association": "CONTRIBUTOR",
+        "from_fork": True,          # False if the branch lives in the repository itself
         "responses": [              # comments and reviews, in any order
             {"login": "maintainer", "is_bot": False, "at": "2026-11-20T12:00:00Z"},
         ],
@@ -25,10 +26,9 @@ A pull request is a dict like this (see collector.normalize_pr):
 from datetime import datetime, timedelta, timezone
 
 # Associations that GitHub gives to people with write access or org membership.
+# GitHub hides private org membership from outside tokens, so most staff show up
+# as CONTRIBUTOR. That is why is_team() also looks at where the branch lives.
 TEAM_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
-
-# Associations for people whose first pull request this is.
-FIRST_TIMER_ASSOCIATIONS = {"FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER"}
 
 # How many rows to show in the "waiting" and "reviewers" tables.
 TOP_N = 10
@@ -64,13 +64,13 @@ def rounded(value, digits=1):
 
 
 def is_team(pr):
-    """True if the author has write access or is an org member."""
-    return pr["association"] in TEAM_ASSOCIATIONS
+    """True if the author has write access to the repository.
 
-
-def is_first_timer(pr):
-    """True if GitHub marks this as the author's first contribution."""
-    return pr["association"] in FIRST_TIMER_ASSOCIATIONS
+    A branch inside the repository (not a fork) can only be pushed by someone
+    with write access, so it is a reliable sign even when GitHub hides the
+    author's org membership.
+    """
+    return not pr.get("from_fork", True) or pr["association"] in TEAM_ASSOCIATIONS
 
 
 def first_response_at(pr):
@@ -190,7 +190,6 @@ def summarize(repo, prs, now, window_days):
     humans = [pr for pr in prs if not pr["author_is_bot"]]
     team = [pr for pr in humans if is_team(pr)]
     community = [pr for pr in humans if not is_team(pr)]
-    first_timers = [pr for pr in humans if is_first_timer(pr)]
     waiting = waiting_for_response(humans, now)
 
     return {
@@ -201,7 +200,6 @@ def summarize(repo, prs, now, window_days):
         "all": group_stats(humans),
         "team": group_stats(team),
         "community": group_stats(community),
-        "first_timers": group_stats(first_timers),
         "weekly": weekly(humans),
         "waiting_for_response_count": len(waiting),
         "waiting_for_response": waiting[:TOP_N],

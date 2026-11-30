@@ -11,7 +11,6 @@
   const GROUPS = [
     { key: "team", name: "Team" },
     { key: "community", name: "Community" },
-    { key: "first_timers", name: "First-time contributors" },
   ];
   const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -358,10 +357,10 @@
       const row = el("tr", { "data-repo": data.repo }, [
         el("th", { scope: "row" }, el("button", { className: "row-button", type: "button", "aria-controls": "panel", text: data.repo })),
         cell(formatCount(data.all.opened)),
+        cell(formatCount(data.community.opened)),
         cell(formatPercent(data.all.merge_rate_percent)),
         cell(formatHours(data.team.median_hours_to_first_response)),
         cell(formatHours(data.community.median_hours_to_first_response)),
-        cell(formatHours(data.first_timers.median_hours_to_first_response)),
         cell(formatCount(waiting)),
       ]);
       row.addEventListener("click", () => selectRepo(data.repo, { scroll: true }));
@@ -435,6 +434,20 @@
         cell(formatCount(stats.still_open)),
       ]);
     }));
+  }
+
+  /* One plain sentence that says what the two bars mean. */
+  function groupsNote(data) {
+    const team = data.team.median_hours_to_first_response;
+    const community = data.community.median_hours_to_first_response;
+    if (!team || !community) return "";
+    const ratio = community / team;
+    if (ratio >= 1.5) {
+      const times = ratio < 10 ? ratio.toFixed(1).replace(/\.0$/, "") : String(Math.round(ratio));
+      return `A community pull request waits about ${times} times as long as a team one for its first reply.`;
+    }
+    if (ratio <= 1 / 1.5) return "Community pull requests get their first reply faster than team ones here.";
+    return "Team and community pull requests wait about the same time for a first reply.";
   }
 
   function renderWeeklyTables(data) {
@@ -517,6 +530,9 @@
 
     renderTiles(data);
     renderGroupsTable(data);
+    const note = groupsNote(data);
+    $("groups-note").textContent = note;
+    $("groups-note").hidden = !note;
     renderWaiting(data);
     renderWeeklyTables(data);
     renderReviewers(data);

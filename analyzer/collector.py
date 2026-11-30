@@ -37,6 +37,7 @@ query RecentPullRequests($owner: String!, $name: String!, $first: Int!, $replies
         closedAt
         state
         isDraft
+        isCrossRepository
         authorAssociation
         author {
           __typename
@@ -111,6 +112,7 @@ def normalize_pr(node, extra_bots):
         "author": author.get("login") if author else None,
         "author_is_bot": is_bot(author, extra_bots),
         "association": node.get("authorAssociation") or "NONE",
+        "from_fork": bool(node.get("isCrossRepository")),
         "responses": responses,
     }
 

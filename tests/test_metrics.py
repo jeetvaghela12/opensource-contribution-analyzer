@@ -9,7 +9,7 @@ NOW = datetime(2026, 11, 30, 12, 0, tzinfo=timezone.utc)
 
 
 def pr(number, author="alice", created="2026-11-20T10:00:00Z", state="OPEN", merged=None,
-       association="CONTRIBUTOR", responses=(), bot=False, draft=False):
+       association="CONTRIBUTOR", responses=(), bot=False, draft=False, from_fork=True):
     """Build a pull request dict with sensible defaults."""
     return {
         "number": number,
@@ -23,6 +23,7 @@ def pr(number, author="alice", created="2026-11-20T10:00:00Z", state="OPEN", mer
         "author": author,
         "author_is_bot": bot,
         "association": association,
+        "from_fork": from_fork,
         "responses": list(responses),
     }
 
@@ -138,8 +139,16 @@ class WeeklyTest(unittest.TestCase):
         ])
 
 
+class TeamTest(unittest.TestCase):
+    def test_branch_inside_the_repo_means_team_even_without_a_public_membership(self):
+        self.assertTrue(metrics.is_team(pr(1, association="CONTRIBUTOR", from_fork=False)))
+        self.assertTrue(metrics.is_team(pr(2, association="MEMBER", from_fork=True)))
+        self.assertFalse(metrics.is_team(pr(3, association="CONTRIBUTOR", from_fork=True)))
+        self.assertFalse(metrics.is_team(pr(4, association="NONE", from_fork=True)))
+
+
 class SummarizeTest(unittest.TestCase):
-    def test_splits_bots_team_community_and_first_timers(self):
+    def test_splits_bots_team_and_community(self):
         prs = [
             pr(1, author="renovate[bot]", bot=True),
             pr(2, association="MEMBER"),
@@ -153,7 +162,7 @@ class SummarizeTest(unittest.TestCase):
         self.assertEqual(data["all"]["opened"], 3)
         self.assertEqual(data["team"]["opened"], 1)
         self.assertEqual(data["community"]["opened"], 2)
-        self.assertEqual(data["first_timers"]["opened"], 1)
+        self.assertNotIn("first_timers", data)
 
     def test_waiting_list_is_capped_but_the_count_is_not(self):
         prs = [pr(n, created=f"2026-11-{n:02d}T12:00:00Z") for n in range(1, 16)]
