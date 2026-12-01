@@ -5,6 +5,7 @@ name: Update dashboard
 on:
   schedule:
     - cron: "23 2 * * *" # every day at 02:23 UTC
+    - cron: "23 14 * * *" # backup run at 14:23 UTC, in case GitHub skips the first one
   workflow_dispatch:
   push:
     branches: [main]
